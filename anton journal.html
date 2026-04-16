@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anton's Journal</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/recharts/2.8.0/Recharts.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    body { background: #f8fafc; font-family: 'DM Sans', sans-serif; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; }
+    .lbl { font-size: 11px; font-weight: 600; color: #94a3b8; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 5px; }
+    .inp { background: #fff; border: 1px solid #e2e8f0; border-radius: 7px; color: #0f172a; font-family: 'DM Sans', sans-serif; font-size: 13px; padding: 9px 12px; width: 100%; transition: border-color .15s, box-shadow .15s; }
+    .inp:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.1); outline: none; }
+    .inp option { background: #fff; }
+    textarea.inp { resize: vertical; }
+    .btn-pri { background: #2563eb; color: #fff; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; padding: 8px 18px; border-radius: 7px; transition: background .15s; }
+    .btn-pri:hover { background: #1d4ed8; }
+    .btn-sec { background: #fff; color: #374151; border: 1px solid #e2e8f0; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500; padding: 7px 14px; border-radius: 7px; transition: all .15s; }
+    .btn-sec:hover { border-color: #2563eb; color: #2563eb; }
+    .btn-ghost { background: none; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 13px; color: #64748b; padding: 6px 0; }
+    .btn-ghost:hover { color: #0f172a; }
+    .btn-danger { background: #fff; color: #dc2626; border: 1px solid #fca5a5; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; padding: 7px 16px; border-radius: 7px; }
+    .btn-danger:hover { background: #fef2f2; }
+    .ntab { background: none; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; color: #94a3b8; padding: 6px 14px; border-radius: 6px; transition: all .15s; }
+    .ntab-on { color: #2563eb !important; background: #eff6ff !important; }
+    .ntab:hover { color: #64748b; background: #f8fafc; }
+    .tag { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .pill { cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500; padding: 5px 12px; border-radius: 20px; border: 1px solid #e2e8f0; background: #fff; color: #64748b; transition: all .15s; }
+    .pill:hover { border-color: #2563eb; color: #2563eb; }
+    .tr-row { transition: background .1s; cursor: pointer; }
+    .tr-row:hover { background: #f8fafc !important; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .fu { animation: fadeUp .2s ease forwards; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useMemo, useRef, useCallback } = React;
+const { AreaChart, Area, BarChart, Bar, RadarChart, Radar, PolarGrid, PolarAngleAxis, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, Cell } = Recharts;
+
+// ─── STORAGE (localStorage) ──────────────────────────────────
+const SK = "antons-journal-v1";
+const SK_LIVE = "antons-journal-live-v1";
+function loadTrades() { try { return JSON.parse(localStorage.getItem(SK) || "[]"); } catch { return []; } }
+function saveTrades(t) { try { localStorage.setItem(SK, JSON.stringify(t)); } catch {} }
+function loadLive() { try { return JSON.parse(localStorage.getItem(SK_LIVE) || "[]"); } catch { return []; } }
+function saveLiveData(t) { try { localStorage.setItem(SK_LIVE, JSON.stringify(t)); } catch {} }
+
+// ─── HELPERS ──────────────────────────────────────────────────
+function todayStr() { return new Date().toISOString().split("T")[0]; }
+function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+function fmtDate(d) { try { return new Date(d+"T12:00:00").toLocaleDateString("de-DE",{day:"2-digit",month:"short",year:"2-digit"}); } catch { return d; } }
+function fmtShort(d) { try { return new Date(d+"T12:00:00").toLocaleDateString("de-DE",{day:"2-digit",month:"short"}); } catch { return d; } }
+function stratColor(id) { return (STRATS.find(s=>s.id===id)||{}).color||"#6b7280"; }
+function stratShort(id) { return (STRATS.find(s=>s.id===id)||{}).short||id; }
+function stratLabel(id) { return (STRATS.find(s=>s.id===id)||{}).label||id; }
+function outcomeColor(o) { if(o==="Win")return"#16a34a"; if(o==="Loss")return"#dc2626"; if(o==="Breakeven")return"#d97706"; return"#6b7280"; }
+function fmtR(v) { const n=parseFloat(v); if(isNaN(n))return"—"; return(n>0?"+":"")+n.toFixed(1)+"R"; }
+
+// ─── CONSTANTS ────────────────────────────────────────────────
+const STRATS = [
+  {id:"4h_sd",label:"4H Supply & Demand",short:"4H S&D",color:"#2563eb"},
+  {id:"globex",label:"Globex Trap",short:"Globex",color:"#f97316"},
+  {id:"ib",label:"IB Breakout",short:"IB",color:"#7c3aed"},
+  {id:"reversal",label:"Reversal / Flip",short:"Reversal",color:"#059669"},
+  {id:"lol",label:"LoL / Liquidity",short:"LoL",color:"#d97706"},
+  {id:"other",label:"Sonstiges",short:"Other",color:"#6b7280"},
+];
+const ZONES=["RBR","DBD","DBR","RBD","Flip","Pivot","LoL","Trap","ATH/ATL","Consolidation","—"];
+const INSTR=["NQ","ES","GC","CL","EUR/USD","GBP/USD","BTC","Sonstiges"];
+const SESSIONS=["New York","London","Overlap NY/LON","Asia","—"];
+const OUTCOMES=["Win","Loss","Breakeven","Offen"];
+const WEEKDAYS=["Mo","Di","Mi","Do","Fr"];
+const DAYS_DE=["So","Mo","Di","Mi","Do","Fr","Sa"];
+const EMPTY_TRADE={id:null,date:todayStr(),instrument:"NQ",direction:"Long",strategy:"4h_sd",zoneType:"RBR",freshness:"Fresh",dailyTrend:"Bullish",session:"New York",lol:false,ltfEntry:"",entry:"",sl:"",tp:"",maxR:"",outcome:"Offen",pnlR:"",notes:"",imageHTF:null,image4H:null};
+const EMPTY_LIVE={id:null,date:todayStr(),instrument:"NQ",direction:"Long",strategy:"4h_sd",entry:"",sl:"",session:"New York",notes:""};
+
+// ─── ANALYTICS ────────────────────────────────────────────────
+function calcStats(trades) {
+  const closed=trades.filter(t=>t.outcome!=="Offen");
+  const wins=closed.filter(t=>t.outcome==="Win");
+  const losses=closed.filter(t=>t.outcome==="Loss");
+  const wr=closed.length?wins.length/closed.length:0;
+  const totalR=closed.reduce((s,t)=>s+(parseFloat(t.pnlR)||0),0);
+  const avgR=closed.length?totalR/closed.length:0;
+  const gW=wins.reduce((s,t)=>s+(parseFloat(t.pnlR)||0),0);
+  const gL=Math.abs(losses.reduce((s,t)=>s+(parseFloat(t.pnlR)||0),0));
+  const pf=gL>0?gW/gL:null;
+  const avgWin=wins.length?gW/wins.length:0;
+  const avgLoss=losses.length?gL/losses.length:0;
+  let peak=0,cum=0,maxDD=0;
+  [...closed].sort((a,b)=>a.date.localeCompare(b.date)).forEach(t=>{cum+=parseFloat(t.pnlR)||0;if(cum>peak)peak=cum;maxDD=Math.max(maxDD,peak-cum);});
+  const sorted=[...closed].sort((a,b)=>b.date.localeCompare(a.date));
+  let streak=0;
+  if(sorted.length){const last=sorted[0].outcome;if(last==="Win"||last==="Loss"){for(const t of sorted){if(t.outcome===last)streak++;else break;}if(last==="Loss")streak=-streak;}}
+  return{closed,wins,losses,wr,totalR,avgR,gW,gL,pf,avgWin,avgLoss,maxDD,streak};
+}
+function buildEquity(trades){let c=0;return[...trades].filter(t=>t.outcome!=="Offen").sort((a,b)=>a.date.localeCompare(b.date)).map((t,i)=>{c+=parseFloat(t.pnlR)||0;return{i:i+1,d:fmtShort(t.date),r:parseFloat(c.toFixed(2))};});}
+function buildDD(trades){let c=0,pk=0;return[...trades].filter(t=>t.outcome!=="Offen").sort((a,b)=>a.date.localeCompare(b.date)).map((t,i)=>{c+=parseFloat(t.pnlR)||0;if(c>pk)pk=c;return{i:i+1,d:fmtShort(t.date),dd:parseFloat((c-pk).toFixed(2))};});}
+function buildRDist(trades){const cl=trades.filter(t=>t.outcome!=="Offen"&&t.pnlR!=="");const b=[{r:"< -1R",min:-99,max:-1,col:"#fca5a5"},{r:"-1R",min:-1,max:-0.01,col:"#fca5a5"},{r:"0",min:-0.01,max:0.01,col:"#d1d5db"},{r:"+1R",min:0.01,max:1,col:"#86efac"},{r:"+2R",min:1,max:2,col:"#4ade80"},{r:"+3R+",min:2,max:99,col:"#16a34a"}];return b.map(bk=>({...bk,n:cl.filter(t=>{const r=parseFloat(t.pnlR);return r>bk.min&&r<=bk.max;}).length}));}
+function buildWeekday(trades){const cl=trades.filter(t=>t.outcome!=="Offen");const m={};WEEKDAYS.forEach(d=>{m[d]={w:0,l:0,r:0,n:0};});cl.forEach(t=>{const dn=DAYS_DE[new Date(t.date+"T12:00:00").getDay()];if(!m[dn])return;m[dn].n++;m[dn].r+=parseFloat(t.pnlR)||0;if(t.outcome==="Win")m[dn].w++;else if(t.outcome==="Loss")m[dn].l++;});return WEEKDAYS.map(d=>({day:d,wr:m[d].n?Math.round(m[d].w/m[d].n*100):null,r:parseFloat(m[d].r.toFixed(1)),n:m[d].n}));}
+function buildSession(trades){const cl=trades.filter(t=>t.outcome!=="Offen");const m={};cl.forEach(t=>{const s=t.session||"—";if(!m[s])m[s]={w:0,l:0,r:0,n:0};m[s].n++;m[s].r+=parseFloat(t.pnlR)||0;if(t.outcome==="Win")m[s].w++;else if(t.outcome==="Loss")m[s].l++;});return Object.entries(m).filter(([,v])=>v.n>0).map(([k,v])=>({session:k,wins:v.w,losses:v.l,wr:Math.round(v.w/v.n*100),r:parseFloat(v.r.toFixed(1)),n:v.n})).sort((a,b)=>b.n-a.n);}
+function buildZone(trades){const cl=trades.filter(t=>t.outcome!=="Offen"&&t.zoneType&&t.zoneType!=="—");const m={};cl.forEach(t=>{if(!m[t.zoneType])m[t.zoneType]={w:0,n:0,r:0};m[t.zoneType].n++;m[t.zoneType].r+=parseFloat(t.pnlR)||0;if(t.outcome==="Win")m[t.zoneType].w++;});return Object.entries(m).map(([k,v])=>({zone:k,wr:Math.round(v.w/v.n*100),r:parseFloat(v.r.toFixed(1)),n:v.n})).sort((a,b)=>b.wr-a.wr);}
+function buildStrat(trades){const cl=trades.filter(t=>t.outcome!=="Offen");return STRATS.map(s=>{const ts=cl.filter(t=>t.strategy===s.id);const w=ts.filter(t=>t.outcome==="Win").length;const r=parseFloat(ts.reduce((a,t)=>a+(parseFloat(t.pnlR)||0),0).toFixed(1));return{...s,n:ts.length,w,l:ts.length-w,wr:ts.length?Math.round(w/ts.length*100):0,r};}).filter(s=>s.n>0);}
+function buildCalendar(trades){const now=new Date(),y=now.getFullYear(),mo=now.getMonth();const label=now.toLocaleDateString("de-DE",{month:"long",year:"numeric"});const firstDow=new Date(y,mo,1).getDay();const offset=firstDow===0?6:firstDow-1;const dim=new Date(y,mo+1,0).getDate();const byDate={};trades.forEach(t=>{if(!byDate[t.date])byDate[t.date]={r:0,n:0,wins:0,losses:0};byDate[t.date].r+=parseFloat(t.pnlR)||0;byDate[t.date].n++;if(t.outcome==="Win")byDate[t.date].wins++;if(t.outcome==="Loss")byDate[t.date].losses++;});const cells=[];for(let i=0;i<offset;i++)cells.push({empty:true});for(let d=1;d<=dim;d++){const key=y+"-"+String(mo+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");const info=byDate[key];cells.push({empty:false,day:d,key,n:info?info.n:0,r:info?parseFloat(info.r.toFixed(1)):0,isToday:key===todayStr()});}const tradeDays=cells.filter(c=>!c.empty&&c.n>0).length;const monthR=parseFloat(cells.reduce((s,c)=>s+(c.r||0),0).toFixed(1));return{cells,label,tradeDays,monthR};}
+function buildEdgeScore(st){const{wr,pf,avgR,maxDD,closed}=st;const s1=Math.min(wr*100,100);const s2=Math.min((pf||0)*33.3,100);const s3=Math.min(Math.max(avgR*50,0),100);const s4=Math.max(0,100-maxDD*15);const s5=Math.min(closed.length*5,100);const overall=Math.round((s1+s2+s3+s4+s5)/5);return{overall,axes:[{axis:"Win Rate",val:Math.round(s1)},{axis:"Profit F.",val:Math.round(s2)},{axis:"Avg R",val:Math.round(s3)},{axis:"Low DD",val:Math.round(s4)},{axis:"Sample",val:Math.round(s5)}]};}
+function buildMissed(trades){return trades.filter(t=>t.maxR&&t.pnlR!==""&&parseFloat(t.maxR)>parseFloat(t.pnlR)+0.15).map(t=>({id:t.id,date:t.date,instrument:t.instrument,strategy:t.strategy,realized:parseFloat(t.pnlR),max:parseFloat(t.maxR),missed:parseFloat((parseFloat(t.maxR)-parseFloat(t.pnlR)).toFixed(2)),pct:Math.max(0,Math.round(parseFloat(t.pnlR)/parseFloat(t.maxR)*100))})).sort((a,b)=>b.missed-a.missed);}
+
+// ─── CSV ──────────────────────────────────────────────────────
+const CSV_H=["id","date","instrument","direction","strategy","zoneType","freshness","dailyTrend","session","lol","ltfEntry","entry","sl","tp","maxR","outcome","pnlR","notes"];
+function toCSV(trades){const rows=[CSV_H.join(",")];trades.forEach(t=>rows.push(CSV_H.map(h=>{if(h==="lol")return t.lol?"1":"0";const v=t[h]!=null?t[h]:"";if(h==="notes")return'"'+String(v).replace(/"/g,'""')+'"';return v;}).join(",")));return rows.join("\n");}
+function fromCSV(csv){const lines=csv.trim().split("\n");if(lines.length<2)return[];const headers=lines[0].split(",").map(h=>h.trim());return lines.slice(1).map(line=>{const vals=[];let cur="",inQ=false;for(const ch of line){if(ch==='"'){inQ=!inQ;}else if(ch===","&&!inQ){vals.push(cur);cur="";}else{cur+=ch;}}vals.push(cur);const obj={};headers.forEach((h,i)=>{let v=(vals[i]||"").replace(/^"|"$/g,"").replace(/""/g,'"').trim();if(h==="lol")v=v==="1"||v==="true";obj[h]=v;});if(!obj.id)obj.id=genId();return obj;});}
+
+// ─── CHART HELPERS ────────────────────────────────────────────
+function ChartTooltip(props){return React.createElement(Tooltip,{contentStyle:{background:"#fff",border:"1px solid #e2e8f0",borderRadius:8,fontFamily:"'DM Sans',sans-serif",fontSize:12,boxShadow:"0 4px 16px rgba(0,0,0,.08)"},...props});}
+function ChartGrid(){return React.createElement(CartesianGrid,{strokeDasharray:"3 0",stroke:"#f1f5f9",vertical:false});}
+const xtick={fill:"#94a3b8",fontSize:11,fontFamily:"DM Sans"};
+
+// ─── APP ──────────────────────────────────────────────────────
+function App() {
+  const [trades,setTrades]=useState(()=>loadTrades());
+  const [live,setLive]=useState(()=>loadLive());
+  const [view,setView]=useState("dashboard");
+  const [formTrade,setFormTrade]=useState(null);
+  const [detailTrade,setDetailTrade]=useState(null);
+  const [closingLive,setClosingLive]=useState(null);
+  const [toast,setToast]=useState(null);
+  const fileRef=useRef();
+
+  const save=useCallback(u=>{setTrades(u);saveTrades(u);},[]);
+  const saveLiveS=useCallback(u=>{setLive(u);saveLiveData(u);},[]);
+  const showToast=(msg,ok=true)=>{setToast({msg,ok});setTimeout(()=>setToast(null),2500);};
+
+  const handleSave=t=>{save(t.id?trades.map(x=>x.id===t.id?t:x):[{...t,id:genId()},...trades]);showToast(t.id?"Aktualisiert ✓":"Gespeichert ✓");setView("journal");setFormTrade(null);};
+  const handleAddLive=lt=>{saveLiveS([{...lt,id:genId(),openedAt:new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})},...live]);showToast("Live Trade gestartet ✓");setView("live");};
+  const handleCloseLive=(liveId,closeData)=>{const lt=live.find(x=>x.id===liveId);if(!lt)return;const jt={id:genId(),date:lt.date||todayStr(),instrument:lt.instrument,direction:lt.direction,strategy:lt.strategy,zoneType:closeData.zoneType||"—",freshness:closeData.freshness||"Fresh",dailyTrend:closeData.dailyTrend||"Bullish",session:lt.session,lol:closeData.lol||false,ltfEntry:closeData.ltfEntry||"",entry:lt.entry,sl:lt.sl,tp:"",maxR:closeData.maxR||"",outcome:closeData.outcome,pnlR:closeData.pnlR||"",notes:closeData.notes||"",imageHTF:null,image4H:null};save([jt,...trades]);saveLiveS(live.filter(x=>x.id!==liveId));setClosingLive(null);showToast("Abgeschlossen ✓");setView("live");};
+  const handleDeleteLive=id=>{if(!confirm("Löschen?"))return;saveLiveS(live.filter(x=>x.id!==id));showToast("Gelöscht",false);};
+  const handleDelete=id=>{if(!confirm("Trade löschen?"))return;save(trades.filter(t=>t.id!==id));showToast("Gelöscht",false);setView("journal");setDetailTrade(null);};
+  const handleExport=()=>{const b=new Blob([toCSV(trades)],{type:"text/csv"});const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download="antons-journal.csv";a.click();};
+  const handleImport=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const imp=fromCSV(ev.target.result);save([...imp.map(t=>({...t,id:t.id||genId()})),...trades]);showToast(imp.length+" importiert");}catch{showToast("Fehler",false);}};r.readAsText(f);e.target.value="";};
+
+  const isJV=view==="journal"||view==="detail"||view==="form";
+  const isLV=view==="live"||view==="live-new"||view==="live-close";
+
+  return (
+    <div style={{minHeight:"100vh",background:"#f8fafc",fontFamily:"'DM Sans',sans-serif",color:"#0f172a"}}>
+      {toast&&<div style={{position:"fixed",bottom:20,right:20,zIndex:9999,background:toast.ok?"#f0fdf4":"#fef2f2",border:"1px solid "+(toast.ok?"#86efac":"#fca5a5"),color:toast.ok?"#15803d":"#dc2626",padding:"10px 18px",borderRadius:8,fontSize:13,boxShadow:"0 4px 16px rgba(0,0,0,.08)"}}>{toast.msg}</div>}
+      <div style={{background:"#fff",borderBottom:"1px solid #e2e8f0",position:"sticky",top:0,zIndex:100}}>
+        <div style={{maxWidth:1160,margin:"0 auto",padding:"0 24px",height:56,display:"flex",alignItems:"center",gap:4}}>
+          <button className={"ntab"+(view==="dashboard"?" ntab-on":"")} onClick={()=>setView("dashboard")}>Dashboard</button>
+          <button className={"ntab"+(isJV?" ntab-on":"")} onClick={()=>setView("journal")}>Journal</button>
+          <button className={"ntab"+(view==="analytics"?" ntab-on":"")} onClick={()=>setView("analytics")}>Analytics</button>
+          <button className={"ntab"+(isLV?" ntab-on":"")} onClick={()=>setView("live")} style={{position:"relative"}}>
+            Live
+            {live.length>0&&<span style={{position:"absolute",top:4,right:4,background:"#dc2626",color:"#fff",borderRadius:"50%",width:15,height:15,fontSize:9,fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center"}}>{live.length}</span>}
+          </button>
+          <div style={{flex:1,textAlign:"center"}}><span style={{fontFamily:"'DM Mono',monospace",fontWeight:600,fontSize:16,color:"#2563eb"}}>Anton's Journal</span></div>
+          <span style={{fontSize:12,color:"#94a3b8",marginRight:16}}>{trades.length} Trades</span>
+          <input type="file" ref={fileRef} accept=".csv" onChange={handleImport} style={{display:"none"}}/>
+          <button className="btn-sec" style={{marginRight:6}} onClick={()=>fileRef.current&&fileRef.current.click()}>↑ Import</button>
+          <button className="btn-sec" style={{marginRight:12}} onClick={handleExport}>↓ Export</button>
+          <button className="btn-pri" onClick={()=>{setFormTrade({...EMPTY_TRADE,date:todayStr()});setView("form");}}>+ Neuer Trade</button>
+        </div>
+      </div>
+      <div style={{maxWidth:1160,margin:"0 auto",padding:"28px 24px"}}>
+        {view==="dashboard"&&<Dashboard trades={trades} onNew={()=>{setFormTrade({...EMPTY_TRADE,date:todayStr()});setView("form");}}/>}
+        {view==="journal"&&<Journal trades={trades} onSelect={t=>{setDetailTrade(t);setView("detail");}} onNew={()=>{setFormTrade({...EMPTY_TRADE,date:todayStr()});setView("form");}}/>}
+        {view==="analytics"&&<Analytics trades={trades}/>}
+        {view==="form"&&formTrade&&<TradeForm trade={formTrade} onSave={handleSave} onCancel={()=>setView(formTrade.id?"detail":"journal")}/>}
+        {view==="detail"&&detailTrade&&<TradeDetail trade={trades.find(t=>t.id===detailTrade.id)||detailTrade} onEdit={t=>{setFormTrade(t);setView("form");}} onDelete={handleDelete} onBack={()=>setView("journal")}/>}
+        {view==="live"&&<LiveTrades live={live} onNew={()=>setView("live-new")} onClose={lt=>{setClosingLive(lt);setView("live-close");}} onDelete={handleDeleteLive}/>}
+        {view==="live-new"&&<LiveTradeForm onSave={handleAddLive} onCancel={()=>setView("live")}/>}
+        {view==="live-close"&&closingLive&&<LiveCloseForm live={closingLive} onClose={handleCloseLive} onCancel={()=>{setClosingLive(null);setView("live");}}/>}
+      </div>
+    </div>
+  );
+}
+
+
+// ─── DASHBOARD ────────────────────────────────────────────────
+function Dashboard({trades,onNew}){
+  const st=useMemo(()=>calcStats(trades),[trades]);
+  const eq=useMemo(()=>buildEquity(trades),[trades]);
+  const dd=useMemo(()=>buildDD(trades),[trades]);
+  const rd=useMemo(()=>buildRDist(trades),[trades]);
+  const wd=useMemo(()=>buildWeekday(trades),[trades]);
+  const zn=useMemo(()=>buildZone(trades),[trades]);
+  const ss=useMemo(()=>buildStrat(trades),[trades]);
+  const cal=useMemo(()=>buildCalendar(trades),[trades]);
+  const es=useMemo(()=>buildEdgeScore(st),[st]);
+  const{wr,totalR,avgR,pf,maxDD,streak,avgWin,avgLoss,closed,wins,losses}=st;
+  const sc=es.overall>=65?"#16a34a":es.overall>=40?"#d97706":"#dc2626";
+  if(!trades.length)return<div style={{textAlign:"center",paddingTop:100}}><div style={{fontSize:48,fontWeight:700,color:"#e2e8f0",marginBottom:12}}>Noch leer</div><div style={{fontSize:14,color:"#94a3b8",marginBottom:28}}>Erfasse deinen ersten Trade.</div><button className="btn-pri" onClick={onNew} style={{fontSize:14,padding:"11px 28px"}}>+ Ersten Trade erfassen</button></div>;
+  return(
+    <div className="fu">
+      <div style={{display:"grid",gridTemplateColumns:"repeat(6,1fr)",gap:12,marginBottom:20}}>
+        {[{l:"Win Rate",v:Math.round(wr*100)+"%",sub:wins.length+"W · "+losses.length+"L",c:wr>=.5?"#16a34a":"#dc2626"},{l:"Total R",v:fmtR(totalR),sub:closed.length+" Trades",c:totalR>=0?"#16a34a":"#dc2626"},{l:"Avg R/Trade",v:(avgR>=0?"+":"")+avgR.toFixed(2)+"R",c:avgR>=0?"#16a34a":"#dc2626"},{l:"Profit Factor",v:pf?pf.toFixed(2):"—",sub:"W / L",c:pf&&pf>=1.5?"#16a34a":pf&&pf>=1?"#d97706":"#dc2626"},{l:"Max Drawdown",v:"-"+maxDD.toFixed(1)+"R",sub:"Streak: "+(streak>0?"+"+streak+"W":streak<0?streak+"L":"—"),c:"#dc2626"},{l:"Edge Score",v:es.overall,sub:"von 100",c:sc,big:true}].map((k,i)=>(
+          <div key={i} className="card" style={{padding:"16px 18px"}}>
+            <div className="lbl">{k.l}</div>
+            <div style={{fontSize:k.big?30:22,fontWeight:700,color:k.c,lineHeight:1.1,fontFamily:"'DM Mono',monospace"}}>{k.v}</div>
+            {k.sub&&<div style={{fontSize:11,color:"#94a3b8",marginTop:3}}>{k.sub}</div>}
+          </div>
+        ))}
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"1.5fr 1fr",gap:14,marginBottom:14}}>
+        <div className="card" style={{padding:"20px 20px 14px"}}>
+          <div className="lbl" style={{marginBottom:14}}>Equity Kurve (R)</div>
+          <ResponsiveContainer width="100%" height={200}>
+            <AreaChart data={eq} margin={{top:4,right:4,bottom:0,left:-10}}>
+              <defs><linearGradient id="gEq" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#2563eb" stopOpacity={0.12}/><stop offset="100%" stopColor="#2563eb" stopOpacity={0}/></linearGradient></defs>
+              <ChartGrid/><XAxis dataKey="d" tick={xtick} tickLine={false} axisLine={false} interval="preserveStartEnd"/>
+              <YAxis tick={xtick} tickLine={false} axisLine={false}/><ReferenceLine y={0} stroke="#e2e8f0" strokeDasharray="4 4"/>
+              <ChartTooltip formatter={v=>[v+"R","Equity"]}/>
+              <Area type="monotone" dataKey="r" stroke="#2563eb" strokeWidth={2} fill="url(#gEq)" dot={false} activeDot={{r:4,fill:"#2563eb"}}/>
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+        <div className="card" style={{padding:20}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:14}}>
+            <div><div className="lbl">Kalender</div><div style={{fontSize:13,fontWeight:600,color:"#374151"}}>{cal.label}</div></div>
+            <div style={{textAlign:"right"}}><div style={{fontSize:13,fontWeight:700,color:cal.monthR>=0?"#16a34a":"#dc2626",fontFamily:"'DM Mono',monospace"}}>{cal.monthR>=0?"+":""}{cal.monthR}R</div><div style={{fontSize:11,color:"#94a3b8"}}>{cal.tradeDays} Tage</div></div>
+          </div>
+          <CalendarGrid data={cal}/>
+        </div>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:14,marginBottom:14}}>
+        <div className="card" style={{padding:"20px 20px 14px"}}>
+          <div className="lbl" style={{marginBottom:14}}>Drawdown (R)</div>
+          <ResponsiveContainer width="100%" height={150}>
+            <AreaChart data={dd} margin={{top:4,right:4,bottom:0,left:-10}}>
+              <defs><linearGradient id="gDD" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#dc2626" stopOpacity={0.12}/><stop offset="100%" stopColor="#dc2626" stopOpacity={0}/></linearGradient></defs>
+              <ChartGrid/><XAxis dataKey="d" hide/><YAxis tick={xtick} tickLine={false} axisLine={false}/>
+              <ChartTooltip formatter={v=>[v+"R","DD"]}/>
+              <Area type="monotone" dataKey="dd" stroke="#dc2626" strokeWidth={1.5} fill="url(#gDD)" dot={false}/>
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+        <div className="card" style={{padding:"20px 20px 14px"}}>
+          <div className="lbl" style={{marginBottom:14}}>R-Verteilung</div>
+          <ResponsiveContainer width="100%" height={150}>
+            <BarChart data={rd} margin={{top:4,right:4,bottom:0,left:-10}}>
+              <ChartGrid/><XAxis dataKey="r" tick={xtick} tickLine={false} axisLine={false}/><YAxis tick={xtick} tickLine={false} axisLine={false} allowDecimals={false}/>
+              <ChartTooltip formatter={v=>[v,"Trades"]}/><Bar dataKey="n" radius={[3,3,0,0]}>{rd.map((e,i)=><Cell key={i} fill={e.col}/>)}</Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        <div className="card" style={{padding:20}}>
+          <div className="lbl" style={{marginBottom:14}}>Win Rate · Wochentag</div>
+          <div style={{display:"flex",flexDirection:"column",gap:10}}>
+            {wd.map(d=>(
+              <div key={d.day} style={{display:"flex",alignItems:"center",gap:10}}>
+                <div style={{width:22,fontSize:12,color:"#374151",fontWeight:500}}>{d.day}</div>
+                <div style={{flex:1,background:"#f1f5f9",borderRadius:4,height:14,overflow:"hidden"}}>
+                  {d.wr!==null&&<div style={{width:d.wr+"%",height:"100%",borderRadius:4,background:d.wr>=60?"#16a34a":d.wr>=40?"#d97706":"#dc2626",opacity:.85,transition:"width .6s ease"}}/>}
+                </div>
+                <div style={{fontSize:11,color:"#94a3b8",width:60,textAlign:"right"}}>{d.n?d.wr+"%":"—"} ({d.n})</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:14}}>
+        <div className="card" style={{padding:20}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:4}}>
+            <div className="lbl" style={{marginBottom:0}}>Edge Score</div>
+            <div style={{fontSize:28,fontWeight:700,color:sc,fontFamily:"'DM Mono',monospace"}}>{es.overall}</div>
+          </div>
+          <ResponsiveContainer width="100%" height={168}>
+            <RadarChart data={es.axes} margin={{top:10,right:20,bottom:10,left:20}}>
+              <PolarGrid stroke="#f1f5f9"/>
+              <PolarAngleAxis dataKey="axis" tick={{fill:"#94a3b8",fontSize:10,fontFamily:"DM Sans"}}/>
+              <Radar dataKey="val" stroke={sc} fill={sc} fillOpacity={0.1} strokeWidth={1.5}/>
+            </RadarChart>
+          </ResponsiveContainer>
+          <div style={{display:"flex",alignItems:"center",gap:8,marginTop:4}}>
+            <div style={{flex:1,background:"#f1f5f9",borderRadius:20,height:5}}><div style={{width:es.overall+"%",height:"100%",background:sc,borderRadius:20,transition:"width .8s ease"}}/></div>
+            <span style={{fontSize:11,color:"#94a3b8"}}>100</span>
+          </div>
+        </div>
+        <div className="card" style={{padding:20}}>
+          <div className="lbl" style={{marginBottom:14}}>Zone Performance</div>
+          {!zn.length?<div style={{color:"#94a3b8",fontSize:13}}>Noch keine Daten</div>:(
+            <div style={{display:"flex",flexDirection:"column",gap:9}}>
+              {zn.slice(0,7).map(z=>(
+                <div key={z.zone}>
+                  <div style={{display:"flex",justifyContent:"space-between",marginBottom:3}}>
+                    <span style={{fontSize:12,color:"#374151",fontWeight:600}}>{z.zone}</span>
+                    <div style={{display:"flex",gap:8}}>
+                      <span style={{fontSize:11,color:z.r>=0?"#16a34a":"#dc2626",fontFamily:"'DM Mono',monospace"}}>{z.r>=0?"+":""}{z.r}R</span>
+                      <span style={{fontSize:11,color:z.wr>=60?"#16a34a":z.wr>=40?"#d97706":"#dc2626",fontWeight:600}}>{z.wr}%</span>
+                      <span style={{fontSize:11,color:"#94a3b8"}}>({z.n})</span>
+                    </div>
+                  </div>
+                  <div style={{background:"#f1f5f9",borderRadius:3,height:6}}><div style={{width:z.wr+"%",height:"100%",borderRadius:3,background:z.wr>=60?"#16a34a":z.wr>=40?"#d97706":"#dc2626",transition:"width .5s"}}/></div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="card" style={{padding:20}}>
+          <div className="lbl" style={{marginBottom:14}}>Strategie P&L</div>
+          {!ss.length?<div style={{color:"#94a3b8",fontSize:13}}>Noch keine Daten</div>:(
+            <div style={{display:"flex",flexDirection:"column",gap:9}}>
+              {ss.map(s=>(
+                <div key={s.id} style={{display:"flex",alignItems:"center",gap:10}}>
+                  <div style={{width:8,height:8,borderRadius:"50%",background:s.color,flexShrink:0}}/>
+                  <div style={{flex:1,fontSize:13,color:"#374151"}}>{s.short}</div>
+                  <span style={{fontSize:11,color:"#94a3b8"}}>{s.n}x · {s.wr}%</span>
+                  <span style={{fontSize:13,fontWeight:700,color:s.r>=0?"#16a34a":"#dc2626",minWidth:44,textAlign:"right",fontFamily:"'DM Mono',monospace"}}>{s.r>=0?"+":""}{s.r}R</span>
+                </div>
+              ))}
+              <div style={{borderTop:"1px solid #f1f5f9",marginTop:4,paddingTop:8,display:"flex",justifyContent:"space-between",fontSize:12}}>
+                <span style={{color:"#94a3b8"}}>Avg Win / Avg Loss</span>
+                <span style={{fontFamily:"'DM Mono',monospace"}}><span style={{color:"#16a34a"}}>+{avgWin.toFixed(2)}R</span><span style={{color:"#94a3b8"}}> / </span><span style={{color:"#dc2626"}}>-{avgLoss.toFixed(2)}R</span></span>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CalendarGrid({data}){
+  const wds=["Mo","Di","Mi","Do","Fr","Sa","So"];
+  return(
+    <div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:3,marginBottom:4}}>{wds.map(d=><div key={d} style={{fontSize:10,color:"#94a3b8",textAlign:"center",fontWeight:500}}>{d}</div>)}</div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:3}}>
+        {data.cells.map((c,i)=>{
+          if(c.empty)return<div key={i}/>;
+          const hd=c.n>0;const alpha=Math.min(0.08+Math.abs(c.r)*0.06,0.45);
+          const bg=!hd?"transparent":c.r>0?"rgba(22,163,74,"+alpha+")":c.r<0?"rgba(220,38,38,"+alpha+")":"#f1f5f9";
+          const border=c.isToday?"#2563eb":hd?(c.r>=0?"#86efac":"#fca5a5"):"#f1f5f9";
+          return(<div key={i} style={{aspectRatio:"1",borderRadius:5,background:bg,border:"1px solid "+border,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center"}}>
+            <div style={{fontSize:9,color:hd?(c.r>=0?"#15803d":"#b91c1c"):"#94a3b8",fontWeight:hd?600:400}}>{c.day}</div>
+            {hd&&<div style={{fontSize:8,color:"#64748b",fontFamily:"'DM Mono',monospace"}}>{c.r>=0?"+":""}{c.r}R</div>}
+          </div>);
+        })}
+      </div>
+    </div>
+  );
+}
+
+
+function Journal({trades,onSelect,onNew}){
+  const [fS,setFS]=useState("all");const [fO,setFO]=useState("all");const [q,setQ]=useState("");const [sk,setSk]=useState("date");const [sd,setSd]=useState("desc");
+  const rows=useMemo(()=>{let t=[...trades];if(fS!=="all")t=t.filter(x=>x.strategy===fS);if(fO!=="all")t=t.filter(x=>x.outcome===fO);if(q){const lq=q.toLowerCase();t=t.filter(x=>x.instrument.toLowerCase().includes(lq)||(x.notes||"").toLowerCase().includes(lq)||(x.zoneType||"").toLowerCase().includes(lq));}t.sort((a,b)=>{let av=a[sk],bv=b[sk];if(sk==="pnlR"||sk==="maxR"){av=parseFloat(av)||-99;bv=parseFloat(bv)||-99;}return av<bv?(sd==="asc"?-1:1):av>bv?(sd==="asc"?1:-1):0;});return t;},[trades,fS,fO,q,sk,sd]);
+  const tgl=k=>{if(sk===k)setSd(d=>d==="asc"?"desc":"asc");else{setSk(k);setSd("desc");}};
+  const si=k=>sortKey===k?(sd==="desc"?" ↓":" ↑"):" ⇅";
+  const th={padding:"10px 12px",textAlign:"left",fontSize:11,fontWeight:600,color:"#64748b",cursor:"pointer",whiteSpace:"nowrap",userSelect:"none"};
+  return(
+    <div className="fu">
+      <div style={{display:"flex",gap:8,marginBottom:14,flexWrap:"wrap",alignItems:"center"}}>
+        <input className="inp" placeholder="Suchen…" value={q} onChange={e=>setQ(e.target.value)} style={{width:180,fontSize:12}}/>
+        <div style={{width:1,height:20,background:"#e2e8f0",margin:"0 4px"}}/>
+        {[["all","Alle"],...STRATS.map(s=>[s.id,s.short])].map(([id,lb])=>(
+          <button key={id} className="pill" onClick={()=>setFS(id)} style={{color:fS===id?(id==="all"?"#2563eb":stratColor(id)):"#64748b",borderColor:fS===id?(id==="all"?"#bfdbfe":stratColor(id)+"44"):"#e2e8f0",background:fS===id?(id==="all"?"#eff6ff":stratColor(id)+"0d"):"#fff"}}>{lb}</button>
+        ))}
+        <div style={{width:1,height:20,background:"#e2e8f0",margin:"0 4px"}}/>
+        {["all","Win","Loss","Breakeven","Offen"].map(o=>(
+          <button key={o} className="pill" onClick={()=>setFO(o)} style={{color:fO===o?outcomeColor(o==="all"?"x":o):"#64748b",borderColor:fO===o?outcomeColor(o==="all"?"x":o)+"44":"#e2e8f0"}}>{o==="all"?"Alle":o}</button>
+        ))}
+        <div style={{flex:1}}/><span style={{fontSize:12,color:"#94a3b8"}}>{rows.length} / {trades.length}</span>
+        <button className="btn-pri" onClick={onNew}>+ Trade</button>
+      </div>
+      {!rows.length?(
+        <div style={{textAlign:"center",padding:"80px 0",color:"#94a3b8"}}><div style={{fontSize:15,marginBottom:14}}>Keine Trades</div><button className="btn-pri" onClick={onNew}>+ Ersten Trade erfassen</button></div>
+      ):(
+        <div className="card" style={{overflow:"hidden"}}><div style={{overflowX:"auto"}}>
+          <table style={{width:"100%",borderCollapse:"collapse",fontSize:13,minWidth:900}}>
+            <thead style={{background:"#f8fafc",borderBottom:"1px solid #e2e8f0"}}>
+              <tr>
+                <th style={th} onClick={()=>tgl("date")}>Datum{sk==="date"?(sd==="desc"?" ↓":" ↑"):" ⇅"}</th>
+                <th style={th} onClick={()=>tgl("instrument")}>Instrument{sk==="instrument"?(sd==="desc"?" ↓":" ↑"):" ⇅"}</th>
+                <th style={th}>Dir.</th><th style={th}>Strategie</th>
+                <th style={th} onClick={()=>tgl("zoneType")}>Zone{sk==="zoneType"?(sd==="desc"?" ↓":" ↑"):" ⇅"}</th>
+                <th style={th}>Freshness</th><th style={th}>LoL</th><th style={th}>Session</th><th style={th}>LTF Entry</th>
+                <th style={th} onClick={()=>tgl("outcome")}>Outcome{sk==="outcome"?(sd==="desc"?" ↓":" ↑"):" ⇅"}</th>
+                <th style={th} onClick={()=>tgl("pnlR")}>P&L (R){sk==="pnlR"?(sd==="desc"?" ↓":" ↑"):" ⇅"}</th>
+                <th style={th} onClick={()=>tgl("maxR")}>Max R{sk==="maxR"?(sd==="desc"?" ↓":" ↑"):" ⇅"}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((t,i)=>(
+                <tr key={t.id} className="tr-row" style={{borderBottom:"1px solid #f1f5f9",background:i%2===0?"#fff":"#fafafa"}} onClick={()=>onSelect(t)}>
+                  <td style={{padding:"10px 12px",color:"#64748b",fontSize:12}}>{fmtDate(t.date)}</td>
+                  <td style={{padding:"10px 12px",color:"#0f172a",fontWeight:600}}>{t.instrument}</td>
+                  <td style={{padding:"10px 12px",color:t.direction==="Long"?"#16a34a":"#dc2626",fontWeight:700,fontSize:12}}>{t.direction}</td>
+                  <td style={{padding:"10px 12px"}}><span className="tag" style={{background:stratColor(t.strategy)+"15",color:stratColor(t.strategy)}}>{stratShort(t.strategy)}</span></td>
+                  <td style={{padding:"10px 12px",color:"#374151"}}>{t.zoneType}</td>
+                  <td style={{padding:"10px 12px",color:"#64748b"}}>{t.freshness}</td>
+                  <td style={{padding:"10px 12px",color:t.lol?"#d97706":"#cbd5e1",fontWeight:t.lol?700:400}}>{t.lol?"✓":"—"}</td>
+                  <td style={{padding:"10px 12px",color:"#64748b",fontSize:12}}>{t.session||"—"}</td>
+                  <td style={{padding:"10px 12px",color:"#64748b",fontSize:12}}>{t.ltfEntry||"—"}</td>
+                  <td style={{padding:"10px 12px",color:outcomeColor(t.outcome),fontWeight:700,fontSize:12}}>{t.outcome}</td>
+                  <td style={{padding:"10px 12px",color:outcomeColor(t.outcome),fontWeight:700,fontFamily:"'DM Mono',monospace"}}>{t.pnlR!==""?fmtR(t.pnlR):"—"}</td>
+                  <td style={{padding:"10px 12px",color:"#64748b",fontFamily:"'DM Mono',monospace"}}>{t.maxR?t.maxR+"R":"—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div></div>
+      )}
+    </div>
+  );
+}
+
+function ImpactBar({label,wr,r,n}){
+  return(
+    <div style={{marginBottom:14}}>
+      <div style={{display:"flex",justifyContent:"space-between",marginBottom:5}}><span style={{fontSize:13,color:"#374151",fontWeight:500}}>{label}</span><span style={{fontSize:11,color:"#94a3b8"}}>({n})</span></div>
+      <div style={{background:"#f1f5f9",borderRadius:6,height:28,position:"relative",overflow:"hidden",marginBottom:4}}>
+        <div style={{width:wr+"%",height:"100%",background:wr>=50?"#dcfce7":"#fee2e2"}}/>
+        <div style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:14,fontWeight:700,color:wr>=50?"#16a34a":"#dc2626"}}>{wr}%</div>
+      </div>
+      <div style={{fontSize:12,color:r>=0?"#16a34a":"#dc2626",textAlign:"right",fontFamily:"'DM Mono',monospace",fontWeight:600}}>{r>=0?"+":""}{r}R</div>
+    </div>
+  );
+}
+
+function Analytics({trades}){
+  const closed=trades.filter(t=>t.outcome!=="Offen");
+  const seSt=useMemo(()=>buildSession(trades),[trades]);
+  const znSt=useMemo(()=>buildZone(trades),[trades]);
+  const stSt=useMemo(()=>buildStrat(trades),[trades]);
+  const mr=useMemo(()=>buildMissed(trades),[trades]);
+  const wd=useMemo(()=>buildWeekday(trades),[trades]);
+  const lolY=closed.filter(t=>t.lol),lolN=closed.filter(t=>!t.lol);
+  const lolData=[{label:"Mit LoL",wr:lolY.length?Math.round(lolY.filter(t=>t.outcome==="Win").length/lolY.length*100):0,r:parseFloat(lolY.reduce((s,t)=>s+(parseFloat(t.pnlR)||0),0).toFixed(1)),n:lolY.length},{label:"Ohne LoL",wr:lolN.length?Math.round(lolN.filter(t=>t.outcome==="Win").length/lolN.length*100):0,r:parseFloat(lolN.reduce((s,t)=>s+(parseFloat(t.pnlR)||0),0).toFixed(1)),n:lolN.length}];
+  const freshMap={};closed.forEach(t=>{const k=t.freshness||"—";if(!freshMap[k])freshMap[k]={w:0,n:0,r:0};freshMap[k].n++;freshMap[k].r+=parseFloat(t.pnlR)||0;if(t.outcome==="Win")freshMap[k].w++;});
+  const dirs=["Long","Short"].map(d=>{const ts=closed.filter(t=>t.direction===d);const w=ts.filter(t=>t.outcome==="Win").length;return{label:d,wr:ts.length?Math.round(w/ts.length*100):0,r:parseFloat(ts.reduce((s,t)=>s+(parseFloat(t.pnlR)||0),0).toFixed(1)),n:ts.length};});
+  const trendMap={};closed.forEach(t=>{const al=(t.dailyTrend==="Bullish"&&t.direction==="Long")||(t.dailyTrend==="Bearish"&&t.direction==="Short");const k=al?"Mit Trend":"Gegen Trend";if(!trendMap[k])trendMap[k]={w:0,n:0,r:0};trendMap[k].n++;trendMap[k].r+=parseFloat(t.pnlR)||0;if(t.outcome==="Win")trendMap[k].w++;});
+  if(!closed.length)return<div style={{textAlign:"center",padding:"80px 0",color:"#94a3b8",fontSize:13}}>Noch keine abgeschlossenen Trades.</div>;
+  return(
+    <div className="fu">
+      <h2 style={{fontSize:20,fontWeight:700,color:"#0f172a",marginBottom:22}}>Analytics</h2>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14,marginBottom:14}}>
+        <div className="card" style={{padding:20}}>
+          <div className="lbl" style={{marginBottom:14}}>Session Performance</div>
+          {seSt.map(s=>(
+            <div key={s.session} style={{marginBottom:12}}>
+              <div style={{display:"flex",justifyContent:"space-between",marginBottom:5}}>
+                <span style={{fontSize:13,color:"#374151",fontWeight:600}}>{s.session}</span>
+                <div style={{display:"flex",gap:12}}><span style={{fontSize:12,color:"#94a3b8"}}>{s.n} Trades</span><span style={{fontSize:12,color:s.r>=0?"#16a34a":"#dc2626",fontWeight:700,fontFamily:"'DM Mono',monospace"}}>{s.r>=0?"+":""}{s.r}R</span><span style={{fontSize:12,color:s.wr>=60?"#16a34a":s.wr>=40?"#d97706":"#dc2626",fontWeight:700}}>{s.wr}%</span></div>
+              </div>
+              <div style={{display:"flex",gap:2,borderRadius:4,overflow:"hidden",height:8}}><div style={{flex:s.wins,background:"#86efac"}}/><div style={{flex:s.losses,background:"#fca5a5"}}/></div>
+            </div>
+          ))}
+        </div>
+        <div className="card" style={{padding:20}}>
+          <div className="lbl" style={{marginBottom:14}}>Strategie Details</div>
+          <table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}>
+            <thead><tr style={{borderBottom:"1px solid #f1f5f9"}}>{["Strategie","Trades","Win Rate","P&L R","Avg R"].map(h=><th key={h} style={{padding:"4px 8px",textAlign:"left",fontSize:11,color:"#94a3b8",fontWeight:600}}>{h}</th>)}</tr></thead>
+            <tbody>{stSt.map(s=>{const ar=s.n?(s.r/s.n).toFixed(2):"—";return(<tr key={s.id} style={{borderBottom:"1px solid #f8fafc"}}><td style={{padding:"7px 8px"}}><span className="tag" style={{background:s.color+"15",color:s.color}}>{s.short}</span></td><td style={{padding:"7px 8px",color:"#374151"}}>{s.n}</td><td style={{padding:"7px 8px",color:s.wr>=60?"#16a34a":s.wr>=40?"#d97706":"#dc2626",fontWeight:700}}>{s.wr}%</td><td style={{padding:"7px 8px",color:s.r>=0?"#16a34a":"#dc2626",fontWeight:700,fontFamily:"'DM Mono',monospace"}}>{s.r>=0?"+":""}{s.r}R</td><td style={{padding:"7px 8px",color:parseFloat(ar)>=0?"#16a34a":"#dc2626",fontFamily:"'DM Mono',monospace"}}>{ar!=="—"?(parseFloat(ar)>=0?"+":"")+ar+"R":"—"}</td></tr>);})}</tbody>
+          </table>
+        </div>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:14,marginBottom:14}}>
+        <div className="card" style={{padding:18}}><div className="lbl" style={{marginBottom:12}}>LoL Confluenz</div>{lolData.map(l=><ImpactBar key={l.label} {...l}/>)}</div>
+        <div className="card" style={{padding:18}}><div className="lbl" style={{marginBottom:12}}>Fresh vs. Tested</div>{Object.entries(freshMap).map(([k,v])=>{const wr=v.n?Math.round(v.w/v.n*100):0;return<ImpactBar key={k} label={k} wr={wr} r={parseFloat(v.r.toFixed(1))} n={v.n}/>;})}</div>
+        <div className="card" style={{padding:18}}><div className="lbl" style={{marginBottom:12}}>Long vs. Short</div>{dirs.map(d=><ImpactBar key={d.label} {...d}/>)}</div>
+        <div className="card" style={{padding:18}}><div className="lbl" style={{marginBottom:12}}>Daily Trend</div>{Object.entries(trendMap).map(([k,v])=>{const wr=v.n?Math.round(v.w/v.n*100):0;return<ImpactBar key={k} label={k} wr={wr} r={parseFloat(v.r.toFixed(1))} n={v.n}/>;})}</div>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14,marginBottom:14}}>
+        <div className="card" style={{padding:20}}>
+          <div className="lbl" style={{marginBottom:14}}>Zone-Typ Details</div>
+          <table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}><thead><tr style={{borderBottom:"1px solid #f1f5f9"}}>{["Zone","Trades","Win Rate","P&L R"].map(h=><th key={h} style={{padding:"4px 8px",textAlign:"left",fontSize:11,color:"#94a3b8",fontWeight:600}}>{h}</th>)}</tr></thead><tbody>{znSt.map(z=><tr key={z.zone} style={{borderBottom:"1px solid #f8fafc"}}><td style={{padding:"6px 8px",color:"#374151",fontWeight:600}}>{z.zone}</td><td style={{padding:"6px 8px",color:"#64748b"}}>{z.n}</td><td style={{padding:"6px 8px",color:z.wr>=60?"#16a34a":z.wr>=40?"#d97706":"#dc2626",fontWeight:700}}>{z.wr}%</td><td style={{padding:"6px 8px",color:z.r>=0?"#16a34a":"#dc2626",fontWeight:700,fontFamily:"'DM Mono',monospace"}}>{z.r>=0?"+":""}{z.r}R</td></tr>)}</tbody></table>
+        </div>
+        <div className="card" style={{padding:"20px 20px 14px"}}>
+          <div className="lbl" style={{marginBottom:14}}>P&L nach Wochentag (R)</div>
+          <ResponsiveContainer width="100%" height={180}>
+            <BarChart data={wd} margin={{top:4,right:4,bottom:0,left:-10}}>
+              <ChartGrid/><XAxis dataKey="day" tick={xtick} tickLine={false} axisLine={false}/><YAxis tick={xtick} tickLine={false} axisLine={false}/><ReferenceLine y={0} stroke="#e2e8f0"/>
+              <ChartTooltip formatter={v=>[v+"R","P&L"]}/><Bar dataKey="r" radius={[3,3,0,0]}>{wd.map((e,i)=><Cell key={i} fill={e.r>=0?"#4ade80":"#fca5a5"}/>)}</Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+      {mr.length>0&&(
+        <div className="card" style={{padding:20}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
+            <div><div className="lbl" style={{marginBottom:2}}>Liegengelassenes Potential</div><div style={{fontSize:13,color:"#64748b"}}>Trades wo du vor Max R raus bist</div></div>
+            <div style={{textAlign:"right"}}><div style={{fontSize:22,fontWeight:700,color:"#dc2626",fontFamily:"'DM Mono',monospace"}}>-{mr.reduce((s,m)=>s+m.missed,0).toFixed(1)}R</div><div style={{fontSize:11,color:"#94a3b8"}}>total nicht realisiert</div></div>
+          </div>
+          <table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}>
+            <thead><tr style={{borderBottom:"1px solid #f1f5f9",background:"#f8fafc"}}>{["Datum","Instrument","Strategie","Realized","Max R","Missed","% realisiert",""].map(h=><th key={h} style={{padding:"8px 10px",textAlign:"left",fontSize:11,color:"#94a3b8",fontWeight:600}}>{h}</th>)}</tr></thead>
+            <tbody>{mr.map((m,i)=><tr key={i} style={{borderBottom:"1px solid #f8fafc"}}><td style={{padding:"8px 10px",color:"#64748b"}}>{fmtDate(m.date)}</td><td style={{padding:"8px 10px",color:"#0f172a",fontWeight:600}}>{m.instrument}</td><td style={{padding:"8px 10px"}}><span className="tag" style={{background:stratColor(m.strategy)+"15",color:stratColor(m.strategy)}}>{stratShort(m.strategy)}</span></td><td style={{padding:"8px 10px",color:m.realized>=0?"#16a34a":"#dc2626",fontWeight:700,fontFamily:"'DM Mono',monospace"}}>{m.realized>=0?"+":""}{m.realized}R</td><td style={{padding:"8px 10px",color:"#374151",fontFamily:"'DM Mono',monospace"}}>{m.max}R</td><td style={{padding:"8px 10px",color:"#dc2626",fontWeight:700,fontFamily:"'DM Mono',monospace"}}>−{m.missed}R</td><td style={{padding:"8px 10px",color:m.pct>=70?"#16a34a":m.pct>=40?"#d97706":"#dc2626",fontWeight:700}}>{m.pct}%</td><td style={{padding:"8px 10px",width:110}}><div style={{background:"#fee2e2",borderRadius:4,height:10,overflow:"hidden"}}><div style={{width:m.pct+"%",height:"100%",background:"#4ade80",borderRadius:4}}/></div></td></tr>)}</tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+function TradeForm({trade,onSave,onCancel}){
+  const [f,setF]=useState(trade);
+  const htfRef=useRef();const h4Ref=useRef();
+  const set=(k,v)=>setF(p=>({...p,[k]:v}));
+  const handleImg=(key,e)=>{const file=e.target.files[0];if(!file)return;if(file.size>3*1024*1024){alert("Max 3MB");return;}const r=new FileReader();r.onload=ev=>set(key,ev.target.result);r.readAsDataURL(file);e.target.value="";};
+  const ss={marginBottom:24};const st={fontSize:11,fontWeight:700,color:"#2563eb",letterSpacing:".08em",textTransform:"uppercase",marginBottom:14,paddingBottom:8,borderBottom:"2px solid #eff6ff"};const gs={display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:14};const fs={display:"flex",flexDirection:"column"};
+  return(
+    <div className="fu" style={{maxWidth:740}}>
+      <div style={{display:"flex",alignItems:"center",gap:14,marginBottom:28}}><button className="btn-ghost" onClick={onCancel}>← Zurück</button><h1 style={{fontSize:20,fontWeight:700,color:"#0f172a"}}>{f.id?"Trade bearbeiten":"Neuer Trade"}</h1></div>
+      <div style={ss}><div style={st}>Setup</div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14,marginBottom:16}}>
+          <div style={fs}><div className="lbl">Datum</div><input className="inp" type="date" value={f.date} onChange={e=>set("date",e.target.value)}/></div>
+          <div style={fs}><div className="lbl">LTF Entry</div><input className="inp" placeholder="z.B. M15 RBR" value={f.ltfEntry} onChange={e=>set("ltfEntry",e.target.value)}/></div>
+        </div>
+        <div style={{marginBottom:16}}><div className="lbl">Direction</div><div style={{display:"flex",gap:8}}>{["Long","Short"].map(o=><button key={o} className="pill" onClick={()=>set("direction",o)} style={{flex:1,justifyContent:"center",fontWeight:f.direction===o?700:500,color:f.direction===o?(o==="Long"?"#16a34a":"#dc2626"):"#64748b",borderColor:f.direction===o?(o==="Long"?"#86efac":"#fca5a5"):"#e2e8f0",background:f.direction===o?(o==="Long"?"#f0fdf4":"#fef2f2"):"#fff"}}>{o==="Long"?"↑ Long":"↓ Short"}</button>)}</div></div>
+        <div style={{marginBottom:16}}><div className="lbl">Instrument</div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{INSTR.map(o=><button key={o} className="pill" onClick={()=>set("instrument",o)} style={{fontWeight:f.instrument===o?700:500,color:f.instrument===o?"#2563eb":"#64748b",borderColor:f.instrument===o?"#bfdbfe":"#e2e8f0",background:f.instrument===o?"#eff6ff":"#fff"}}>{o}</button>)}</div></div>
+        <div style={{marginBottom:16}}><div className="lbl">Strategie</div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{STRATS.map(s=><button key={s.id} className="pill" onClick={()=>set("strategy",s.id)} style={{color:f.strategy===s.id?s.color:"#64748b",borderColor:f.strategy===s.id?s.color:"#e2e8f0",background:f.strategy===s.id?s.color+"12":"#fff",fontWeight:f.strategy===s.id?700:500,padding:"7px 14px"}}>{s.label}</button>)}</div></div>
+        <div style={{marginBottom:16}}><div className="lbl">Zone Typ</div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{ZONES.filter(o=>o!=="—").map(o=><button key={o} className="pill" onClick={()=>set("zoneType",o)} style={{fontWeight:f.zoneType===o?700:500,color:f.zoneType===o?"#2563eb":"#64748b",borderColor:f.zoneType===o?"#bfdbfe":"#e2e8f0",background:f.zoneType===o?"#eff6ff":"#fff"}}>{o}</button>)}</div></div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:14,marginBottom:16}}>
+          <div><div className="lbl">Freshness</div><div style={{display:"flex",gap:8}}>{["Fresh","Tested"].map(o=><button key={o} className="pill" onClick={()=>set("freshness",o)} style={{flex:1,justifyContent:"center",fontWeight:f.freshness===o?700:500,color:f.freshness===o?"#2563eb":"#64748b",borderColor:f.freshness===o?"#bfdbfe":"#e2e8f0",background:f.freshness===o?"#eff6ff":"#fff"}}>{o}</button>)}</div></div>
+          <div><div className="lbl">Daily Trend</div><div style={{display:"flex",gap:6}}>{[["Bullish","#16a34a","#f0fdf4","#86efac"],["Bearish","#dc2626","#fef2f2","#fca5a5"],["Neutral","#64748b","#f8fafc","#e2e8f0"]].map(([o,c,bg,bc])=><button key={o} className="pill" onClick={()=>set("dailyTrend",o)} style={{flex:1,justifyContent:"center",fontWeight:f.dailyTrend===o?700:500,color:f.dailyTrend===o?c:"#64748b",borderColor:f.dailyTrend===o?bc:"#e2e8f0",background:f.dailyTrend===o?bg:"#fff",fontSize:11}}>{o}</button>)}</div></div>
+          <div><div className="lbl">Session</div><div style={{display:"flex",gap:6,flexWrap:"wrap"}}>{["NY","LON","OVL","Asia"].map((sh,i)=>{const full=SESSIONS[i];return<button key={full} className="pill" onClick={()=>set("session",full)} style={{fontWeight:f.session===full?700:500,color:f.session===full?"#2563eb":"#64748b",borderColor:f.session===full?"#bfdbfe":"#e2e8f0",background:f.session===full?"#eff6ff":"#fff",fontSize:11}}>{sh}</button>;})}</div></div>
+        </div>
+        <div><div className="lbl">LoL Confluenz</div><div style={{display:"flex",gap:8}}><button className="pill" onClick={()=>set("lol",true)} style={{flex:1,justifyContent:"center",fontWeight:f.lol?700:500,color:f.lol?"#d97706":"#64748b",borderColor:f.lol?"#fbbf24":"#e2e8f0",background:f.lol?"#fffbeb":"#fff"}}>✓ LoL vorhanden</button><button className="pill" onClick={()=>set("lol",false)} style={{flex:1,justifyContent:"center",fontWeight:!f.lol?700:500,color:!f.lol?"#64748b":"#94a3b8",borderColor:!f.lol?"#64748b":"#e2e8f0",background:!f.lol?"#f8fafc":"#fff"}}>— Kein LoL</button></div></div>
+      </div>
+      <div style={ss}><div style={st}>Execution</div>
+        <div style={{marginBottom:16}}><div className="lbl">Outcome</div><div style={{display:"flex",gap:8}}>{OUTCOMES.map(o=><button key={o} className="pill" onClick={()=>set("outcome",o)} style={{flex:1,justifyContent:"center",fontWeight:f.outcome===o?700:500,color:f.outcome===o?outcomeColor(o):"#64748b",borderColor:f.outcome===o?outcomeColor(o)+"55":"#e2e8f0",background:f.outcome===o?outcomeColor(o)+"0e":"#fff"}}>{o}</button>)}</div></div>
+        <div style={gs}>
+          <div style={fs}><div className="lbl">Entry</div><input className="inp" placeholder="Preis" value={f.entry} onChange={e=>set("entry",e.target.value)}/></div>
+          <div style={fs}><div className="lbl">Stop Loss</div><input className="inp" placeholder="Preis" value={f.sl} onChange={e=>set("sl",e.target.value)}/></div>
+          <div style={fs}><div className="lbl">Take Profit</div><input className="inp" placeholder="Preis" value={f.tp} onChange={e=>set("tp",e.target.value)}/></div>
+          <div style={fs}><div className="lbl">P&L in R</div><input className="inp" placeholder="+2.0 / -1.0" value={f.pnlR} onChange={e=>set("pnlR",e.target.value)}/></div>
+          <div style={fs}><div className="lbl">Max R</div><input className="inp" placeholder="z.B. 3.5" value={f.maxR} onChange={e=>set("maxR",e.target.value)}/></div>
+        </div>
+      </div>
+      <div style={ss}><div style={st}>Screenshots</div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
+          {[{key:"imageHTF",label:"HTF Chart",ref:htfRef},{key:"image4H",label:"4H Entry",ref:h4Ref}].map(({key,label,ref})=>(
+            <div key={key}><div className="lbl">{label}</div>
+              <input type="file" ref={ref} accept="image/*" onChange={e=>handleImg(key,e)} style={{display:"none"}}/>
+              <div onClick={()=>ref.current&&ref.current.click()} style={{border:"2px dashed "+(f[key]?"#2563eb":"#e2e8f0"),borderRadius:8,cursor:"pointer",overflow:"hidden",minHeight:110,display:"flex",alignItems:"center",justifyContent:"center",position:"relative",background:f[key]?"#fff":"#f8fafc"}}>
+                {f[key]?(<><img src={f[key]} alt={label} style={{width:"100%",display:"block"}}/><button onClick={e=>{e.stopPropagation();set(key,null);}} style={{position:"absolute",top:6,right:6,background:"rgba(0,0,0,.5)",border:"none",cursor:"pointer",color:"#fff",fontSize:14,lineHeight:1,padding:"2px 7px",borderRadius:4}}>×</button></>):(<div style={{color:"#94a3b8",fontSize:12,textAlign:"center",padding:16}}><div style={{fontSize:24,marginBottom:4}}>+</div>Hochladen</div>)}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div style={ss}><div style={st}>Notizen & Lessons Learned</div><textarea className="inp" rows={4} placeholder="Was lief gut? Was hätte ich anders gemacht?" value={f.notes} onChange={e=>set("notes",e.target.value)}/></div>
+      <div style={{display:"flex",gap:10}}><button className="btn-pri" onClick={()=>onSave(f)}>Speichern</button><button className="btn-sec" onClick={onCancel}>Abbrechen</button></div>
+    </div>
+  );
+}
+
+function TradeDetail({trade,onEdit,onDelete,onBack}){
+  const c=stratColor(trade.strategy);const occ=outcomeColor(trade.outcome);
+  const hM=trade.maxR&&trade.pnlR!==""&&parseFloat(trade.maxR)>parseFloat(trade.pnlR)+0.15;
+  const mA=hM?parseFloat((parseFloat(trade.maxR)-parseFloat(trade.pnlR)).toFixed(2)):0;
+  const pct=hM?Math.max(0,Math.round(parseFloat(trade.pnlR)/parseFloat(trade.maxR)*100)):100;
+  return(
+    <div className="fu" style={{maxWidth:780}}>
+      <div style={{display:"flex",alignItems:"flex-start",gap:14,marginBottom:24}}>
+        <button className="btn-ghost" onClick={onBack} style={{marginTop:4}}>← Journal</button>
+        <div style={{flex:1}}>
+          <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:4}}>
+            <h1 style={{fontSize:26,fontWeight:700,color:"#0f172a"}}>{trade.instrument}</h1>
+            <span style={{fontSize:14,fontWeight:700,color:trade.direction==="Long"?"#16a34a":"#dc2626"}}>{trade.direction}</span>
+            <span className="tag" style={{background:c+"15",color:c}}>{stratLabel(trade.strategy)}</span>
+          </div>
+          <div style={{fontSize:12,color:"#94a3b8"}}>{fmtDate(trade.date)} · {trade.session||"—"} · Daily {trade.dailyTrend}</div>
+        </div>
+        <div style={{textAlign:"right"}}><div style={{fontSize:30,fontWeight:700,color:occ,fontFamily:"'DM Mono',monospace"}}>{trade.pnlR!==""?fmtR(trade.pnlR):trade.outcome}</div><div style={{fontSize:12,color:occ,fontWeight:600}}>{trade.outcome}</div></div>
+      </div>
+      {hM&&(<div style={{background:"#fffbeb",border:"1px solid #fde68a",borderRadius:10,padding:"14px 18px",marginBottom:14}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
+          <div><div style={{fontSize:11,fontWeight:700,color:"#d97706",letterSpacing:".05em",marginBottom:3}}>LIEGENGELASSENES POTENTIAL</div><div style={{fontSize:13,color:"#374151"}}>Realisiert: <strong style={{color:"#16a34a"}}>{trade.pnlR}R</strong> von möglichen <strong style={{color:"#d97706"}}>{trade.maxR}R</strong></div></div>
+          <div style={{textAlign:"right"}}><div style={{fontSize:20,fontWeight:700,color:"#dc2626",fontFamily:"'DM Mono',monospace"}}>−{mA}R</div><div style={{fontSize:11,color:"#94a3b8"}}>nicht realisiert</div></div>
+        </div>
+        <div style={{background:"#fee2e2",borderRadius:6,height:10,overflow:"hidden"}}><div style={{width:pct+"%",height:"100%",background:"#4ade80",borderRadius:6}}/></div>
+        <div style={{display:"flex",justifyContent:"space-between",marginTop:5,fontSize:11,color:"#94a3b8"}}><span>0R</span><span style={{color:"#16a34a"}}>{trade.pnlR}R ({pct}%)</span><span style={{color:"#d97706"}}>Max: {trade.maxR}R</span></div>
+      </div>)}
+      <div className="card" style={{padding:20,display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:18,marginBottom:14}}>
+        {[["Zone Typ",trade.zoneType],["Freshness",trade.freshness],["LTF Entry",trade.ltfEntry||"—"],["LoL",trade.lol?"✓ Vorhanden":"— Kein LoL",trade.lol?"#d97706":null],["Entry",trade.entry||"—"],["Stop Loss",trade.sl||"—"],["Take Profit",trade.tp||"—"],["Max R",trade.maxR?trade.maxR+"R":"—"]].map(([l,v,col],i)=>(
+          <div key={i}><div className="lbl">{l}</div><div style={{fontSize:14,color:col||"#374151",fontWeight:col?700:500}}>{v}</div></div>
+        ))}
+      </div>
+      {(trade.imageHTF||trade.image4H)&&(<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14,marginBottom:14}}>{[["imageHTF","HTF Chart"],["image4H","4H Entry"]].map(([key,lbl])=>trade[key]&&(<div key={key} className="card" style={{overflow:"hidden"}}><div style={{padding:"10px 14px",borderBottom:"1px solid #f1f5f9"}}><div className="lbl" style={{marginBottom:0}}>{lbl}</div></div><img src={trade[key]} alt={lbl} style={{width:"100%",display:"block"}}/></div>))}</div>)}
+      {trade.notes&&(<div className="card" style={{padding:18,marginBottom:14}}><div className="lbl" style={{marginBottom:8}}>Notizen</div><div style={{color:"#374151",fontSize:13,lineHeight:1.8,whiteSpace:"pre-wrap"}}>{trade.notes}</div></div>)}
+      <div style={{display:"flex",gap:10}}><button className="btn-pri" onClick={()=>onEdit(trade)}>Bearbeiten</button><button className="btn-danger" onClick={()=>onDelete(trade.id)}>Löschen</button></div>
+    </div>
+  );
+}
+
+function LiveTrades({live,onNew,onClose,onDelete}){
+  return(
+    <div className="fu">
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:24}}><div><h2 style={{fontSize:20,fontWeight:700,color:"#0f172a",marginBottom:2}}>Live Trades</h2><div style={{fontSize:13,color:"#94a3b8"}}>Deine aktuell laufenden Positionen</div></div><button className="btn-pri" onClick={onNew}>+ Trade öffnen</button></div>
+      {live.length===0?(
+        <div className="card" style={{padding:"60px 24px",textAlign:"center"}}><div style={{fontSize:40,marginBottom:12}}>📊</div><div style={{fontSize:15,fontWeight:600,color:"#374151",marginBottom:6}}>Keine offenen Trades</div><div style={{fontSize:13,color:"#94a3b8",marginBottom:20}}>Starte einen Live Trade wenn du eine Position eröffnest.</div><button className="btn-pri" onClick={onNew}>+ Trade öffnen</button></div>
+      ):(
+        <div style={{display:"flex",flexDirection:"column",gap:12}}>
+          {live.map(lt=>(
+            <div key={lt.id} className="card" style={{padding:"18px 20px",borderLeft:"4px solid "+(lt.direction==="Long"?"#16a34a":"#dc2626")}}>
+              <div style={{display:"flex",alignItems:"center",gap:14}}>
+                <div style={{flex:1,display:"flex",alignItems:"center",gap:16,flexWrap:"wrap"}}>
+                  <div><div style={{fontSize:18,fontWeight:700,color:"#0f172a"}}>{lt.instrument}</div><div style={{fontSize:11,color:"#94a3b8",marginTop:1}}>{lt.date} · {lt.openedAt||""}</div></div>
+                  <span style={{fontSize:13,fontWeight:700,color:lt.direction==="Long"?"#16a34a":"#dc2626",background:lt.direction==="Long"?"#f0fdf4":"#fef2f2",padding:"3px 10px",borderRadius:20}}>{lt.direction}</span>
+                  <span className="tag" style={{background:stratColor(lt.strategy)+"15",color:stratColor(lt.strategy)}}>{stratShort(lt.strategy)}</span>
+                  {lt.entry&&<div style={{fontSize:12,color:"#64748b"}}>Entry: <span style={{color:"#374151",fontFamily:"'DM Mono',monospace",fontWeight:500}}>{lt.entry}</span></div>}
+                  {lt.sl&&<div style={{fontSize:12,color:"#64748b"}}>SL: <span style={{color:"#dc2626",fontFamily:"'DM Mono',monospace",fontWeight:500}}>{lt.sl}</span></div>}
+                  {lt.notes&&<div style={{fontSize:12,color:"#94a3b8",fontStyle:"italic",maxWidth:240}}>{lt.notes}</div>}
+                </div>
+                <div style={{display:"flex",gap:8,flexShrink:0}}>
+                  <button className="btn-pri" onClick={()=>onClose(lt)} style={{background:"#16a34a"}}>✓ Beenden</button>
+                  <button className="btn-danger" onClick={()=>onDelete(lt.id)}>Löschen</button>
+                </div>
+              </div>
+              <div style={{display:"flex",alignItems:"center",gap:6,marginTop:10}}><span style={{width:8,height:8,borderRadius:"50%",background:"#16a34a",display:"inline-block",boxShadow:"0 0 0 2px #dcfce7"}}/><span style={{fontSize:11,color:"#16a34a",fontWeight:500}}>Läuft</span></div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LiveTradeForm({onSave,onCancel}){
+  const [f,setF]=useState({...EMPTY_LIVE,date:todayStr()});
+  const set=(k,v)=>setF(p=>({...p,[k]:v}));
+  return(
+    <div className="fu" style={{maxWidth:560}}>
+      <div style={{display:"flex",alignItems:"center",gap:14,marginBottom:28}}><button className="btn-ghost" onClick={onCancel}>← Zurück</button><h1 style={{fontSize:20,fontWeight:700,color:"#0f172a"}}>Trade öffnen</h1></div>
+      <div className="card" style={{padding:24}}>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14,marginBottom:14}}>
+          <div><div className="lbl">Datum</div><input className="inp" type="date" value={f.date} onChange={e=>set("date",e.target.value)}/></div>
+          <div><div className="lbl">Instrument</div><select className="inp" value={f.instrument} onChange={e=>set("instrument",e.target.value)}>{INSTR.map(o=><option key={o}>{o}</option>)}</select></div>
+        </div>
+        <div style={{marginBottom:14}}><div className="lbl">Direction</div><div style={{display:"flex",gap:8}}>{["Long","Short"].map(d=><button key={d} className="pill" onClick={()=>set("direction",d)} style={{flex:1,justifyContent:"center",color:f.direction===d?(d==="Long"?"#16a34a":"#dc2626"):"#64748b",borderColor:f.direction===d?(d==="Long"?"#86efac":"#fca5a5"):"#e2e8f0",background:f.direction===d?(d==="Long"?"#f0fdf4":"#fef2f2"):"#fff",fontWeight:f.direction===d?700:500}}>{d}</button>)}</div></div>
+        <div style={{marginBottom:14}}><div className="lbl">Strategie</div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{STRATS.map(s=><button key={s.id} className="pill" onClick={()=>set("strategy",s.id)} style={{color:f.strategy===s.id?s.color:"#64748b",borderColor:f.strategy===s.id?s.color:"#e2e8f0",background:f.strategy===s.id?s.color+"12":"#fff",fontWeight:f.strategy===s.id?700:500}}>{s.short}</button>)}</div></div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14,marginBottom:14}}>
+          <div><div className="lbl">Entry</div><input className="inp" placeholder="Preis" value={f.entry} onChange={e=>set("entry",e.target.value)}/></div>
+          <div><div className="lbl">Stop Loss</div><input className="inp" placeholder="Preis" value={f.sl} onChange={e=>set("sl",e.target.value)}/></div>
+        </div>
+        <div><div className="lbl">Notiz</div><input className="inp" placeholder="Optional…" value={f.notes} onChange={e=>set("notes",e.target.value)}/></div>
+      </div>
+      <div style={{display:"flex",gap:10,marginTop:16}}><button className="btn-pri" style={{background:"#16a34a"}} onClick={()=>onSave(f)}>Trade starten</button><button className="btn-sec" onClick={onCancel}>Abbrechen</button></div>
+    </div>
+  );
+}
+
+function LiveCloseForm({live:lt,onClose,onCancel}){
+  const [f,setF]=useState({outcome:"Win",pnlR:"",maxR:"",zoneType:"RBR",freshness:"Fresh",dailyTrend:"Bullish",lol:false,ltfEntry:"",notes:""});
+  const set=(k,v)=>setF(p=>({...p,[k]:v}));
+  return(
+    <div className="fu" style={{maxWidth:560}}>
+      <div style={{display:"flex",alignItems:"center",gap:14,marginBottom:24}}><button className="btn-ghost" onClick={onCancel}>← Zurück</button><h1 style={{fontSize:20,fontWeight:700,color:"#0f172a"}}>Trade abschließen</h1></div>
+      <div className="card" style={{padding:"14px 18px",marginBottom:16,borderLeft:"4px solid "+(lt.direction==="Long"?"#16a34a":"#dc2626"),display:"flex",alignItems:"center",gap:14}}>
+        <div style={{fontSize:18,fontWeight:700,color:"#0f172a"}}>{lt.instrument}</div>
+        <span style={{fontSize:13,fontWeight:700,color:lt.direction==="Long"?"#16a34a":"#dc2626"}}>{lt.direction}</span>
+        <span className="tag" style={{background:stratColor(lt.strategy)+"15",color:stratColor(lt.strategy)}}>{stratShort(lt.strategy)}</span>
+        {lt.entry&&<span style={{fontSize:12,color:"#64748b"}}>Entry: <span style={{fontFamily:"'DM Mono',monospace",color:"#374151"}}>{lt.entry}</span></span>}
+      </div>
+      <div className="card" style={{padding:24}}>
+        <div style={{marginBottom:16}}><div className="lbl">Outcome</div><div style={{display:"flex",gap:8}}>{["Win","Loss","Breakeven"].map(o=><button key={o} className="pill" onClick={()=>set("outcome",o)} style={{flex:1,justifyContent:"center",color:f.outcome===o?outcomeColor(o):"#64748b",borderColor:f.outcome===o?outcomeColor(o)+"60":"#e2e8f0",background:f.outcome===o?outcomeColor(o)+"0e":"#fff",fontWeight:f.outcome===o?700:500}}>{o}</button>)}</div></div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14,marginBottom:16}}>
+          <div><div className="lbl">P&L in R</div><input className="inp" placeholder="+2.0 / -1.0" value={f.pnlR} onChange={e=>set("pnlR",e.target.value)}/></div>
+          <div><div className="lbl">Max R</div><input className="inp" placeholder="z.B. 3.5" value={f.maxR} onChange={e=>set("maxR",e.target.value)}/></div>
+        </div>
+        <div style={{borderTop:"1px solid #f1f5f9",paddingTop:16,marginBottom:16}}>
+          <div style={{fontSize:11,fontWeight:700,color:"#2563eb",letterSpacing:".06em",textTransform:"uppercase",marginBottom:12}}>Setup Details</div>
+          <div style={{marginBottom:12}}><div className="lbl">Zone Typ</div><div style={{display:"flex",gap:6,flexWrap:"wrap"}}>{ZONES.filter(o=>o!=="—").map(o=><button key={o} className="pill" onClick={()=>set("zoneType",o)} style={{fontWeight:f.zoneType===o?700:500,color:f.zoneType===o?"#2563eb":"#64748b",borderColor:f.zoneType===o?"#bfdbfe":"#e2e8f0",background:f.zoneType===o?"#eff6ff":"#fff",fontSize:11}}>{o}</button>)}</div></div>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14,marginBottom:12}}>
+            <div><div className="lbl">Freshness</div><div style={{display:"flex",gap:8}}>{["Fresh","Tested"].map(o=><button key={o} className="pill" onClick={()=>set("freshness",o)} style={{flex:1,justifyContent:"center",fontWeight:f.freshness===o?700:500,color:f.freshness===o?"#2563eb":"#64748b",borderColor:f.freshness===o?"#bfdbfe":"#e2e8f0",background:f.freshness===o?"#eff6ff":"#fff"}}>{o}</button>)}</div></div>
+            <div><div className="lbl">Daily Trend</div><div style={{display:"flex",gap:6}}>{[["Bullish","#16a34a","#f0fdf4","#86efac"],["Bearish","#dc2626","#fef2f2","#fca5a5"],["Neutral","#64748b","#f8fafc","#e2e8f0"]].map(([o,c,bg,bc])=><button key={o} className="pill" onClick={()=>set("dailyTrend",o)} style={{flex:1,justifyContent:"center",fontWeight:f.dailyTrend===o?700:500,color:f.dailyTrend===o?c:"#64748b",borderColor:f.dailyTrend===o?bc:"#e2e8f0",background:f.dailyTrend===o?bg:"#fff",fontSize:11}}>{o}</button>)}</div></div>
+          </div>
+          <div style={{marginBottom:12}}><div className="lbl">LTF Entry</div><input className="inp" placeholder="z.B. M15 RBR" value={f.ltfEntry} onChange={e=>set("ltfEntry",e.target.value)}/></div>
+          <div><div className="lbl">LoL</div><div style={{display:"flex",gap:8}}><button className="pill" onClick={()=>set("lol",true)} style={{flex:1,justifyContent:"center",fontWeight:f.lol?700:500,color:f.lol?"#d97706":"#64748b",borderColor:f.lol?"#fbbf24":"#e2e8f0",background:f.lol?"#fffbeb":"#fff"}}>✓ LoL</button><button className="pill" onClick={()=>set("lol",false)} style={{flex:1,justifyContent:"center",fontWeight:!f.lol?700:500,color:!f.lol?"#64748b":"#94a3b8",borderColor:!f.lol?"#64748b":"#e2e8f0",background:!f.lol?"#f8fafc":"#fff"}}>— Kein LoL</button></div></div>
+        </div>
+        <div><div className="lbl">Notizen</div><textarea className="inp" rows={3} placeholder="Was lief gut? Was hätte ich anders gemacht?" value={f.notes} onChange={e=>set("notes",e.target.value)}/></div>
+      </div>
+      <div style={{display:"flex",gap:10,marginTop:16}}>
+        <button className="btn-pri" onClick={()=>{if(!f.pnlR&&f.outcome!=="Breakeven"){alert("Bitte P&L in R eintragen");return;}onClose(lt.id,f);}} style={{background:"#16a34a"}}>✓ Abschließen & ins Journal</button>
+        <button className="btn-sec" onClick={onCancel}>Abbrechen</button>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
+</script>
+</body>
+</html>
